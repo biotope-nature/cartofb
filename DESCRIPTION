@@ -1,0 +1,46 @@
+Package: cartofb
+Title: Cartographie aux standards de l'OFB sous R
+Version: 0.3.0
+Date: 2026-11-02
+Authors@R: 
+  c(
+    person("Yves", "LE BRAS", , "ylebras@biotope.fr", role = c("aut", "cre")),
+    person(given = "Biotope", role = c("cph", "fnd"))
+  )
+Description:
+    Ce package a été développé au sein de Biotope afin de pouvoir produire des cartes depuis R, de façon efficace, homogène, reproductible et conforme à la charte cartographique de l'Office français de la biodiversité (OFB).
+License: GPL (>= 3)
+Copyright: Biotope
+Language: fr
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.3
+URL: https://alliance4nature.github.io/cartofb/
+BugReports: https://github.com/alliance4nature/cartofb/issues
+Depends: R (>= 4.1.0)
+Suggests: 
+    knitr,
+    rmarkdown,
+    here,
+    dplyr,
+    terra,
+    testthat (>= 3.2.0),
+    withr
+Imports:
+    ggplot2,
+    cli,
+    sysfonts,
+    showtext,
+    sf,
+    scales,
+    ggspatial,
+    maptiles,
+    cowplot,
+    grid,
+    grDevices,
+    png,
+    tidyterra
+VignetteBuilder: knitr
+Config/testthat/edition: 3
+Remotes:
+    ggspatial=ylbb5e/ggspatial@feature/nautical-scale

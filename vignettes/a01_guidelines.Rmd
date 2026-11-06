@@ -1,0 +1,38 @@
+---
+title: "Charte cartographique de l'OFB"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Charte cartographique de l'OFB}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+**Voici les points à prendre en compte pour l'édition de cartes selon la charte cartographique** publiée dans une note de service du réseau géomatique de l'OFB[^1]. Toutes ces exigences peuvent être respectées en utilisant les fonctionnalités implémentées dans le package `{cartofb}`. 
+
+_💡 Les coches ont été ajoutées à cette liste à puces afin que cette page puisse être utilisée comme une "check-list"._
+
+**Éléments obligatoires :**
+
+- [ ] Titre thématique (bleu foncé),
+- [ ] Date de la carte (mois et année)[^2],
+- [ ] Flèche du nord,
+- [ ] Légende des données,
+- [ ] Source de données utilisées (ex : organisme producteur - nom court de la donnée - année)
+- [ ] Référentiel de la carte, à mentionner si différent du Lambert 93 (indiquer code EPSG)
+- [ ] Échelle de la carte principale, en kilomètres
+- [ ] Police de caractères : [Marianne](https://www.info.gouv.fr/marque-de-letat/la-typographie)
+- [ ] Les couleurs pour les éléments de forme et les figures
+(pictogrammes, aires, gradients...) doivent correspondre à la charte
+graphique de l'OFB[^3]. Les couleurs des symbologies sont libres afin de pouvoir assurer une lisibilité optimale.
+
+**Éléments facultatifs :**
+
+- [ ] Titre géographique (tout en haut, en majuscules et bleu foncé),
+- [ ] Carte de situation,
+- [ ] Titre du projet R,
+- [ ] Échelle en milles marins (pour les cartes où une mer/océan est visible)
+- [ ] Jour d'édition de la carte, en plus du mois et de l'année
+
+[^1]: Note du 4 mai 2021, mise à jour en novembre 2025. 
+[^2]: Attention, dans l'implémentation actuelle, il est prévu que cette information soit incluse avec la date d'édition (facultative).
+[^3]: Les palettes du thème sont mises à disposition dans `{cartofb}` (voir `?cartofb::pal_ofb()`).

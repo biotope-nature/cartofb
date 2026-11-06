@@ -1,0 +1,14 @@
+.Rproj.user
+.Rhistory
+.RData
+.Ruserdata
+inst/doc
+vignettes/*cache/
+docs/
+public/
+/Meta/
+rosm.cache
+a3-landscape-demo.png
+pnm-partner.png
+pkgdown
+/doc/

@@ -1,0 +1,40 @@
+url: https://alliance4nature.github.io/cartofb/
+template:
+  bootstrap: 5
+  bslib:
+    fg: "#003f47"
+    bg: "white"
+    primary: "#0091a5"
+    light: "#e6f4f6"
+    navbar-bg: "#e6f4f6"
+    base_font:
+      google: "Roboto"
+    code_font:
+      google: "Roboto Mono"
+lang: fr
+
+authors:
+  Biotope:
+    href: https://www.biotope.fr
+    html: "<img src='https://alliance4nature.github.io/cartofb/biotope.png' alt='Biotope' height='84'>"
+
+reference:
+  - title: "Cartes complètes"
+    desc: "Fonctions de haut niveau pour produire une carte aux normes OFB."
+    contents: has_concept("maps")
+
+  - title: "Thème et typographie"
+    desc: "Apparence générale des graphiques."
+    contents: has_concept("theme")
+
+  - title: "Couleurs et échelles"
+    desc: "Palettes et échelles ggplot2 aux couleurs de l'OFB."
+    contents: has_concept("colors")
+
+  - title: "Annotations cartographiques"
+    desc: "Flèche du nord et échelle graphique."
+    contents: has_concept("annotations")
+
+  - title: "Emprises (bbox)"
+    desc: "Calcul et manipulation des emprises cartographiques."
+    contents: has_concept("bbox")

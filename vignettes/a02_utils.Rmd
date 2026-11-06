@@ -1,0 +1,127 @@
+---
+title: "Fonctions et utilitaires du package"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Fonctions et utilitaires du package}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  dpi = 150,
+  # Règle la taille de génération du texte/éléments graphiques
+  fig.width = 1024 / 150,
+  fig.height = 724 / 150,
+  # Contrôle la taille finale d'affichage dans le document HTML
+  out.width = "600px",
+  out.height = "424px"
+)
+```
+
+Dans cette vignette sont présentées les différentes fonctions permettant de personnaliser peu à peu une carte pour se rapprocher des exigences de la charte OFB. 
+
+Ces étapes sont présentées ici par soucis de transparence mais elles n'ont normalement pas besoin d'être effectuées par l'utilisateur lui même. En effet on préfèrera certainement **utiliser directement la fonction principale du package, `?ofb_map`**. Pour avoir plus d'information à ce sujet consulter la vignette [Création d'une carte mise en page](a03_layout.html)
+
+### Carte de base
+
+On notera l'utilisation possible des **couleurs du thème OFB** (`?ofb_colors`) avec des fonctions d'échelle `{ggplot2}` :
+
+- Variables Discrètes : `?scale_colour_ofb_d` et `?scale_fill_ofb_d`
+- variables Continues : `?scale_colour_ofb_c` et `?scale_fill_ofb_c`
+
+```{r demo-map}
+pred_tbl <- system.file("extdata/anatides-macreuse-noire.gpkg", package = "cartofb") |>
+  sf::read_sf(layer = "Fine scale density predictions") |>
+  dplyr::filter(SURVEY_ID == "02") |>
+  sf::st_transform(crs = 3857)
+
+# Téléchargement du fond de carte avec `{maptiles}`
+base_tile <- sf::st_bbox(pred_tbl) |> 
+  maptiles::get_tiles(
+  provider = "OpenStreetMap.France", 
+  zoom = 10,
+  crop = TRUE
+)
+
+p <- ggplot2::ggplot() +
+  tidyterra::geom_spatraster_rgb(data = base_tile, maxcell = Inf) +
+  ggplot2::geom_sf(ggplot2::aes(fill = heatmap_density), data = pred_tbl, colour = NA) +
+  cartofb::scale_fill_ofb_c("Densité relative\n(échelle log10)", transform = "log10") +
+  ggplot2::coord_sf(expand = FALSE)
+
+print(p)
+```
+
+## Annotations cartographiques
+
+- **Barres d'échelle**, en kilomètres (`km`) et, si présence non négligeable de mer sur l'emprise de carte, en miles nautiques (`nmi`). Voir `?annotation_scales_ofb`.
+- **Flèche du Nord** tenant compte de la projection de la carte s'il s'agit du nord géographique. Voir `?annotation_north_arrow_ofb`.
+
+```{r annotations}
+p_annotated <- p +
+  cartofb::annotation_scales_ofb() +
+  cartofb::annotation_north_arrow_ofb()
+
+print(p_annotated)
+```
+
+## Thème et typographie
+
+L'usage de la police officielle Marianne est un élément obligatoire de la charte (voir vignette [Charte cartographique de l'OFB](a01_guidelines.html)).
+
+```{r theming}
+cartofb::load_Marianne_font()
+
+p_font <- p_annotated +
+  ggplot2::labs(
+    title = "PNM de l'estuaire de la Gironde et de la mer des Pertuis",
+    subtitle = paste(
+      "Densité relative des Macreuses noires",
+      "Estimations basées sur krigeage des observations aériennes digitales",
+      sep = "\n"
+    ),
+    fill = NULL
+  )
+
+print(p_font)
+
+p_themed <- p_font +
+  cartofb::theme_ofb()
+
+print(p_themed)
+```
+
+### Carte de situation
+
+```{r locator}
+bbox_for_main_map <- p_themed |> 
+  cartofb::bbox_from_plot() |> # Extraction de l'emprise du plot
+  cartofb::bbox_main_map()     # Conversion en une emprise compatible avec la mise en page (carte principale)
+
+bbox_for_locator_map <- bbox_for_main_map |> 
+  cartofb::bbox_locator_map() |> # Conversion en une emprise de carte de situation
+  sf::st_bbox()                  # Conversion du polygone en vecteur numerique
+
+# Téléchargement du fond de carte avec `{maptiles}`
+locator_background_tile <- maptiles::get_tiles(
+  bbox_for_locator_map,
+  provider = "OpenStreetMap.France",
+  zoom = 6,
+  crop = TRUE
+)
+
+p_locator <- ggplot2::ggplot() +
+  tidyterra::geom_spatraster_rgb(data = locator_background_tile, maxcell = Inf) +
+  ggplot2::geom_sf(data = bbox_for_main_map, color = "#C2133E", fill = NA) +
+  ggplot2::coord_sf(
+    xlim = bbox_for_locator_map[c("xmin", "xmax")],
+    ylim = bbox_for_locator_map[c("ymin", "ymax")],
+    expand = FALSE
+  ) +
+  ggplot2::theme_void()
+
+print(p_locator)
+```

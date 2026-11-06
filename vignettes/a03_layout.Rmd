@@ -1,0 +1,137 @@
+---
+title: "Création d'une carte mise en page"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Création d'une carte mise en page}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  dpi = 150,
+  fig.width = 420 / 25.4,
+  fig.height = 297 / 25.4,
+  out.width = "100%",
+  out.height = NULL
+)
+```
+
+### Mise en page d'une carte complète
+
+Voici à quoi ressemble la composition d'une carte au format A3 paysage.
+
+```{r layout-schema, fig.cap = "Blocs de la mise en page `a3-landscape` (les emplacements de logos réunis, 12 et 34, sont en pointillés).", fig.width = 420 / 25.4 * 0.6, fig.height = 297 / 25.4 * 0.6, echo = FALSE}
+cartofb::plot_ofb_layout("a3-landscape")
+```
+
+- Les coordonnées exactes de chaque bloc (`x`, `y`, `width`, `height`, en mm) sont décrites dans `?ofb_layouts`.
+- La légende du graphique `{ggplot2}` est extraite de la carte de base pour être repositionnée.
+- Les emprise sont calculées à partir  du graphique `{ggplot2}` de façon à occuper la mise en page sans espace vide et sans déformer les données.
+
+La création du carte se fait au moyen de la fonction `?ofb_map`. Les arguments avec un `NULL` peuvent être des arguments optionnels ou bien des arguments obligatoires où `{cartofb}` est en mesure de fournir une valeur par défaut exploitable.
+
+- `main_map` : ggplot principal.
+- `title` : titre thématique.
+- `sources` : informations sur les données sources.
+- `metadata` : projet, date et système de coordonnées. Obligatoires mais simple à remplir automatiquement.
+- `locator_map` : carte de situation facultative mais incluse par défaut. Utiliser "none" ou FALSE pour ne pas l'inclure.
+- `title_geo` : titre géographique optionnel.
+- `legend` : légende de la carte principale. Personnalisable si nécessaire.
+- `branding` : chemins vers les logos à utiliser. Seul "main" est obligatoire. L'élément `slots` (par défaut `c(maker = 1, partner = 2, main = 34)`) choisit l'emplacement de chaque logo : 1 à 4 en bas à droite, 12 et 34 pour les emplacements 1 et 2 (ou 3 et 4) réunis (logo rectangulaire), 5 en haut à droite.
+- `elements` : réglages supplémentaires, en particulier les fonds de carte (fournisseur, zoom, etc.). Voir la section [Personnalisation des fonds de carte](#personnalisation-des-fonds-de-carte).
+- `layout` : modèle de mise en page à utiliser.
+
+La police Marianne est également un élément obligatoire. Elle est appliquée automatiquement par `ofb_map()` dès lors qu'elle est chargée (ce qui est le cas par défaut, voir `?load_Marianne_font`). Son absence n'empêche pas la création de la carte, qui utilise alors la police par défaut, mais elle est signalée par un avertissement dans la checklist. Pour qu'elle soit effectivement rendue, la carte doit être exportée avec `?save_ofb_map` (voir plus bas).
+
+Si un élément obligatoire manque la fonction rencontrera une erreur. L'argument `verbose = TRUE` permet d'afficher la checklist des éléments obligatoires ou optionnels et précise s'ils sont présents/absents et, dans le premier cas, fournis manuellement ou automatiquement.
+
+```{r plot}
+# Load data
+pred_tbl <- system.file("extdata/anatides-macreuse-noire.gpkg", package = "cartofb") |>
+  sf::read_sf(layer = "Fine scale density predictions") |>
+  dplyr::filter(SURVEY_ID == "02")
+
+# Make a map
+p <- ggplot2::ggplot() +
+  ggplot2::geom_sf(ggplot2::aes(fill = heatmap_density), data = pred_tbl, colour = NA) +
+  cartofb::scale_fill_ofb_c("Densité relative\n(échelle log10)", transform = "log10")
+```
+
+```{r logos}
+# ℹ️ This is all optional
+
+# Define some logo to use as "maker" institution
+options(cartofb.maker_logo = system.file("logos/biotope.png", package = "cartofb"))
+
+# Get some logo online to use as "partner" institution
+download.file(
+  "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQRY7kwo9IG1IOM9iaxkvcEh7J2gzx3zqZr3aIdsYXFMw&s=10",
+  destfile = "pnm-partner.png"
+)
+```
+
+
+```{r layout-default}
+p_full <- cartofb::ofb_map(
+  main_map = p,
+  title = paste(
+    "Densité relative des Macreuses noires.",
+    "Estimations basées sur krigeage des observations aériennes digitales"
+  ),
+  title_geo = 'Parc Naturel Marin "Estuaire de la Gironde - Mer des Pertuis"',
+  sources = c("Données naturalistes" = "Biotope"),
+  branding = list(partner = "pnm-partner.png")
+)
+```
+
+L'export se fait avec `?save_ofb_map`. Les dimensions sont déduites de la mise en page, le format (PNG, PDF ou SVG) de l'extension du fichier, et la police Marianne est activée avec une résolution identique à celle de l'export pour garantir une taille de texte cohérente.
+
+```{r export-show, eval = FALSE}
+# Export to A3
+cartofb::save_ofb_map(p_full, "a3-landscape-demo.png")
+```
+
+```{r export-real, echo = FALSE}
+fig_path <- here::here("man/figures/a3-landscape-demo.png")
+cartofb::save_ofb_map(p_full, fig_path, verbose = 0)
+knitr::include_graphics(fig_path)
+```
+
+### Personnalisation des fonds de carte
+
+Par défaut, `ofb_map()` télécharge un fond de tuiles *OpenStreetMap France* sous la carte principale et sous la carte de situation. Le niveau de zoom est calculé automatiquement d'après l'emprise, la largeur de la carte dans la mise en page et la résolution visée.
+
+L'argument `elements` permet de modifier ces réglages au moyen de deux listes : `main_map_bg` pour la carte principale et `locator_map_bg` pour la carte de situation. Tous leurs champs sont facultatifs : ceux qui sont absents gardent leur valeur par défaut. Les crédits du fournisseur choisi sont ajoutés automatiquement au bloc de métadonnées de la carte.
+
+| Champ | Description | Défaut |
+|:------|:------------|:-------|
+| `provider` | Fournisseur de tuiles, voir `maptiles::get_providers()`. | `"OpenStreetMap.France"` |
+| `zoom` | Niveau de zoom (entier de 0 à 22), ou `"auto"` / `NULL` pour le calculer. Plus il est élevé, plus la carte est détaillée et plus il y a de tuiles à télécharger. Pour la carte de situation, un entier négatif est relatif au zoom de la carte principale (`-3` : 3 niveaux de moins). | `"auto"` |
+| `dpi` | Résolution visée par le zoom automatique. | `300` |
+| `max_zoom` | Zoom maximal du zoom automatique. | `18` (`10` pour la carte de situation) |
+| `retina` | Tuiles haute définition, si le fournisseur en propose. | `TRUE` |
+| `apikey` | Clé d'API, pour les fournisseurs qui en exigent une. | `NULL` |
+| `cachedir` | Dossier de cache pour éviter de retélécharger les tuiles. | `NULL` |
+
+Par exemple, pour utiliser un autre fournisseur de tuiles et fixer le niveau de zoom des deux cartes :
+
+```{r bg-provider-zoom, eval = FALSE}
+cartofb::ofb_map(
+  main_map = p,
+  title = paste(
+    "Densité relative des Macreuses noires.",
+    "Estimations basées sur krigeage des observations aériennes digitales"
+  ),
+  title_geo = 'Parc Naturel Marin "Estuaire de la Gironde - Mer des Pertuis"',
+  sources = c("Données naturalistes" = "Biotope"),
+  elements = list(
+    main_map_bg = list(provider = "Esri.NatGeoWorldMap", zoom = 10),
+    locator_map_bg = list(provider = "Esri.NatGeoWorldMap", zoom = -4)
+  )
+)
+```
+
+La liste des fournisseurs disponibles s'obtient avec `names(maptiles::get_providers())`.

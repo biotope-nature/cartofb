@@ -1,0 +1,56 @@
+name: Build pkgdown website
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  pkgdown-pages:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    container:
+      image: rocker/verse:4.5.2
+    env:
+      GITHUB_TOKEN: ${{ secrets.GH_PAT }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          apt-get update && apt-get install -y --no-install-recommends \
+            libcurl4-openssl-dev \
+            libssl-dev \
+            libxml2-dev \
+            libudunits2-dev \
+            libgdal-dev libgeos-dev libproj-dev
+
+      - name: Install R packages
+        run: |
+          R -e 'install.packages(c("remotes", "pkgdown"))'
+          R -e 'remotes::install_deps(dependencies = TRUE)'
+
+      - name: Build pkgdown site
+        run: |
+          R -e 'sessionInfo()'
+          R -e 'pkgdown::build_favicons()'
+          R -e 'options(error = function() { traceback(20); quit(status = 1) }); pkgdown::build_site()'
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs/
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
