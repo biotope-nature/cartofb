@@ -1,7 +1,7 @@
 Package: cartofb
 Title: Cartographie aux standards de l'OFB sous R
-Version: 0.3.0
-Date: 2026-11-02
+Version: 1.0.0
+Date: 2026-11-06
 Authors@R: 
   c(
     person("Yves", "LE BRAS", , "ylebras@biotope.fr", role = c("aut", "cre")),

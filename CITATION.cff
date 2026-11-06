@@ -2,8 +2,8 @@ cff-version: 1.2.0
 message: "Pour citer le package cartofb, veuillez utiliser"
 title: "cartofb: Cartographie aux standards de l'OFB sous R"
 abstract: "Ce package a été développé au sein de Biotope afin de pouvoir produire des cartes depuis R, de façon efficace, homogène, reproductible et conforme à la charte cartographique de l'Office français de la biodiversité (OFB)."
-version: 0.3.0
-date-released: 2026-11-02
+version: 1.0.0
+date-released: 2026-11-06
 keywords:
   - ofb
   - cartographie
