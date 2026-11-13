@@ -55,8 +55,13 @@ Un \code{aspect} explicite l'emporte sur \code{layout}.
 Laisser \code{crs = NULL} pour utiliser le système 'EPSG:4326'.
 
 La méthode \code{"mult"} consiste à agrandir la boîte englobante de la carte principale
-en appliquant un tampon ("buffer") dont la distance est calculée en fonction de
-des dimensions bbox en entrée et selon le facteur de zoom spécifié.
+en appliquant un tampon ("buffer") dont la distance (en degrés) est calculée en fonction de
+des dimensions bbox en entrée et selon le facteur de zoom spécifié. La carte de
+situation reposant sur un fond de tuiles Web Mercator, l'emprise obtenue est
+limitée au monde entier en longitude et à ±85,05° en latitude : à l'échelle
+d'un continent, le tampon ne peut ainsi pas dépasser ces limites.
+Pour un \code{crs} projeté localement (comme EPSG:2154), une emprise de cette taille
+n'a pas toujours de sens : préférer alors \code{crs = 3857}.
 }
 \examples{
 \dontrun{

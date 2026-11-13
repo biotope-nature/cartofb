@@ -42,23 +42,42 @@ bbox_from_plot <- function(plot, crs = 4326) {
   }
 
   # Create a bounding box polygon in plot CRS
-  out <- sf::st_as_sfc(
-    sf::st_bbox(
-      c(
-        xmin = xlim[1], ymin = ylim[1],
-        xmax = xlim[2], ymax = ylim[2]
-      ),
-      crs = plot_crs
-    )
+  out <- sf::st_bbox(
+    c(
+      xmin = xlim[1], ymin = ylim[1],
+      xmax = xlim[2], ymax = ylim[2]
+    ),
+    crs = plot_crs
   )
 
-  # Transform to requested output CRS (default WGS84 EPSG:4326)
+  # Transform to requested output CRS (default WGS84 EPSG:4326). The edges are
+  # densified first: reprojecting only the 4 corners misses the part of the
+  # extent that bulges beyond them, which matters at continental scale.
   if (sf::st_crs(crs) != plot_crs) {
-    out <- sf::st_transform(out, crs = crs)
+    out <- .bbox_polygon_in_crs(out, crs)
+  } else {
+    out <- sf::st_as_sfc(out)
   }
 
   return(out)
 }
+
+# Polygone d'une bbox, densifié dans son CRS d'origine puis exprimé dans `crs`.
+# À l'échelle d'un continent, les côtés d'un rectangle projeté ne sont pas des
+# segments droits dans un autre CRS : l'emprise de leur seule reprojection des
+# 4 coins est trop petite (voir `.densified_bbox_polygon()`).
+#' @noRd
+.bbox_polygon_in_crs <- function(bbox, crs, n = 50) {
+  out <- .densified_bbox_polygon(sf::st_bbox(bbox), n = n)
+  if (!isTRUE(sf::st_crs(out) == sf::st_crs(crs))) {
+    out <- sf::st_transform(out, crs = crs)
+  }
+  out
+}
+
+# Limite en latitude du Web Mercator (EPSG:3857) : au-delà, les ordonnées sont
+# infinies et aucune tuile n'existe.
+.mercator_max_lat <- 85.0511287798
 
 #' @name bbox-internals
 #' @title Utilitaires "bbox"
@@ -255,8 +274,13 @@ bbox_main_map <- function(
 #' @inheritParams common_params
 #'
 #' @details La méthode `"mult"` consiste à agrandir la boîte englobante de la carte principale
-#' en appliquant un tampon ("buffer") dont la distance est calculée en fonction de
-#' des dimensions bbox en entrée et selon le facteur de zoom spécifié.
+#' en appliquant un tampon ("buffer") dont la distance (en degrés) est calculée en fonction de
+#' des dimensions bbox en entrée et selon le facteur de zoom spécifié. La carte de
+#' situation reposant sur un fond de tuiles Web Mercator, l'emprise obtenue est
+#' limitée au monde entier en longitude et à ±85,05° en latitude : à l'échelle
+#' d'un continent, le tampon ne peut ainsi pas dépasser ces limites.
+#' Pour un `crs` projeté localement (comme EPSG:2154), une emprise de cette taille
+#' n'a pas toujours de sens : préférer alors `crs = 3857`.
 #' @export
 bbox_locator_map <- function(
     bbox,
@@ -268,7 +292,7 @@ bbox_locator_map <- function(
     verbose = getOption("cartofb.verbosity", default = 1)
 ) {
   bbox_vec <- bbox |>
-    sf::st_transform(crs = 4326) |>
+    .bbox_polygon_in_crs(4326) |>
     sf::st_bbox()
 
   if (is.null(aspect)) {
@@ -286,11 +310,7 @@ bbox_locator_map <- function(
     }
 
     dist_max <- sqrt(Reduce("*", bbox_dims(bbox_vec)))
-
-    # Switch "use_s2" value off and back to original state...
-    # so that st_buffer interpret dist in degrees
-    suppressMessages({ .old_s2 <- sf::sf_use_s2() ; sf::sf_use_s2(FALSE) })
-    on.exit(suppressMessages(sf::sf_use_s2(.old_s2)))
+    dist <- dist_max * (zoomout - 1)
 
     if (is.null(crs)) {
       crs <- 4326
@@ -299,12 +319,19 @@ bbox_locator_map <- function(
       }
     }
 
-    bbox_buffered <- suppressWarnings(suppressMessages({
-      bbox |>
-        sf::st_transform(crs = 4326) |>
-        sf::st_buffer(dist = dist_max * (zoomout - 1)) |>
-        sf::st_transform(crs = crs)
-    }))
+    # Tampon en degrés, borné au domaine valide du Web Mercator : sur une
+    # emprise continentale, il dépasserait sinon les 90° de latitude.
+    clamp <- function(x, lim) pmin(pmax(x, -lim), lim)
+    bbox_buffered <- sf::st_bbox(
+      c(
+        xmin = clamp(bbox_vec[["xmin"]] - dist, 180),
+        ymin = clamp(bbox_vec[["ymin"]] - dist, .mercator_max_lat),
+        xmax = clamp(bbox_vec[["xmax"]] + dist, 180),
+        ymax = clamp(bbox_vec[["ymax"]] + dist, .mercator_max_lat)
+      ),
+      crs = 4326
+    ) |>
+      .bbox_polygon_in_crs(crs)
     out <- bbox_with_aspect(bbox_buffered, aspect = aspect, crs = crs)
   }
 

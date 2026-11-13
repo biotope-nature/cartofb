@@ -30,6 +30,30 @@ fake_main_map <- function() {
   ggplot2::ggplot(nc) + ggplot2::geom_sf()
 }
 
+# Continental-scale plot (lon/lat data spanning most of Europe): its extent
+# is far from being a rectangle once projected to EPSG:2154
+fake_europe_map <- function() {
+  pts <- sf::st_as_sf(
+    data.frame(x = c(-15, 30), y = c(34, 62)),
+    coords = c("x", "y"),
+    crs = 4326
+  )
+  ggplot2::ggplot(pts) + ggplot2::geom_sf()
+}
+
+# Latitude (EPSG:4326) of the middle of the top edge of a bbox/sfc, where a
+# rectangle in a conic projection reaches its highest latitude
+top_centre_lat <- function(extent) {
+  bb <- sf::st_bbox(extent)
+  sf::st_sfc(
+    sf::st_point(c((bb[["xmin"]] + bb[["xmax"]]) / 2, bb[["ymax"]])),
+    crs = sf::st_crs(bb)
+  ) |>
+    sf::st_transform(crs = 4326) |>
+    sf::st_coordinates() |>
+    (\(xy) unname(xy[, "Y"]))()
+}
+
 # Recursively collect every `grid::textGrob()` label embedded in a ggplot's
 # `annotation_custom()`/`draw_grob()` layers.
 collect_grob_labels <- function(grob) {

@@ -29,11 +29,8 @@ auto_tile_zoom <- function(
     min_zoom = 0L,
     max_zoom = 18L
 ) {
-  if (inherits(extent, "bbox")) {
-    extent <- sf::st_as_sfc(extent)
-  }
   bb <- extent |>
-    sf::st_transform(crs = 3857) |>
+    .bbox_polygon_in_crs(3857) |>
     sf::st_bbox()
   extent_width_m <- unname(bb["xmax"] - bb["xmin"])
   if (!is.finite(extent_width_m) || extent_width_m <= 0) {
@@ -120,6 +117,35 @@ bg_zoom <- function(extent, bg, width_mm, main_zoom = NULL) {
   zoom
 }
 
+#' Emprise à demander à `maptiles::get_tiles()`
+#'
+#' `maptiles` déduit l'emprise des tuiles de la bbox de `x` en ne reprojetant que
+#' ses 4 coins en lon/lat : à l'échelle d'un continent, le rectangle d'une carte
+#' en projection conique (p. ex. EPSG:2154) déborde de ces coins, et le fond
+#' laisse alors des bandes vides. On fournit donc directement la bbox lon/lat de
+#' l'emprise, calculée sur ses côtés densifiés et bornée au domaine des tuiles.
+#'
+#' @inheritParams fetch_bg_tile
+#' @return Un `sfc` (EPSG:4326).
+#' @noRd
+tiles_request_extent <- function(extent) {
+  bb <- extent |>
+    .bbox_polygon_in_crs(4326) |>
+    sf::st_bbox()
+  clamp <- function(x, lim) pmin(pmax(x, -lim), lim)
+
+  sf::st_bbox(
+    c(
+      xmin = clamp(bb[["xmin"]], 180),
+      ymin = clamp(bb[["ymin"]], .mercator_max_lat),
+      xmax = clamp(bb[["xmax"]], 180),
+      ymax = clamp(bb[["ymax"]], .mercator_max_lat)
+    ),
+    crs = 4326
+  ) |>
+    sf::st_as_sfc()
+}
+
 #' Télécharge les tuiles d'un fond de carte
 #'
 #' @param extent Emprise (`sf`/`sfc`).
@@ -133,7 +159,7 @@ fetch_bg_tile <- function(extent, bg, width_mm, main_zoom = NULL) {
   zoom <- bg_zoom(extent, bg, width_mm = width_mm, main_zoom = main_zoom)
 
   args <- list(
-    x = extent,
+    x = tiles_request_extent(extent),
     provider = bg$provider,
     zoom = zoom,
     crop = TRUE,

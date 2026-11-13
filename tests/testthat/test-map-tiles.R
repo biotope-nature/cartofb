@@ -95,6 +95,77 @@ test_that("fetch_bg_tile forwards options and only sets apikey/cachedir if given
   expect_false(seen$retina)
 })
 
+test_that("tiles_request_extent covers the curved edges of a conic-projection extent", {
+  ext <- st_as_sfc(
+    st_bbox(c(xmin = -1230751, ymin = 5084712, xmax = 3455624, ymax = 8999162), crs = 2154)
+  )
+  req <- tiles_request_extent(ext)
+  expect_equal(st_crs(req), st_crs(4326))
+
+  # What `maptiles` would derive on its own (4 corners only) misses the top-centre
+  corners_only <- st_bbox(st_transform(ext, 4326))
+  expect_gt(top_centre_lat(ext), corners_only[["ymax"]])
+  expect_gte(st_bbox(req)[["ymax"]], top_centre_lat(ext))
+})
+
+test_that("tiles_request_extent stays within the tile domain", {
+  tall <- st_as_sfc(st_bbox(c(xmin = -1e6, ymin = 0, xmax = 1e6, ymax = 3e7), crs = 3857))
+  bb <- st_bbox(tiles_request_extent(tall))
+
+  expect_lte(bb[["ymax"]], 85.06)
+  expect_gte(bb[["ymin"]], -85.06)
+})
+
+test_that("fetch_bg_tile requests tiles for the curved edges of the extent", {
+  seen <- NULL
+  local_mocked_bindings(
+    get_tiles = function(x, ...) {
+      seen <<- x
+      make_fake_tile(x)
+    },
+    .package = "maptiles"
+  )
+  ext <- st_as_sfc(
+    st_bbox(c(xmin = -1230751, ymin = 5084712, xmax = 3455624, ymax = 8999162), crs = 2154)
+  )
+
+  fetch_bg_tile(ext, .default_main_map_bg, width_mm = 300)
+  expect_equal(st_crs(seen), st_crs(4326))
+  expect_gte(st_bbox(seen)[["ymax"]], top_centre_lat(ext))
+})
+
+test_that("ofb_map renders EPSG:2154 maps at the European scale", {
+  requests <- list()
+  local_mocked_bindings(
+    get_tiles = function(x, ...) {
+      requests[[length(requests) + 1]] <<- x
+      make_fake_tile(x)
+    },
+    .package = "maptiles"
+  )
+  p <- suppressWarnings(ofb_map(
+    main_map = fake_europe_map(),
+    title = "t",
+    sources = c(A = "b"),
+    metadata = list(crs = 2154),
+    verbose = 0
+  ))
+  expect_s3_class(p, "ggplot")
+  expect_length(requests, 2)
+
+  # The locator map's tiles are fetched first, then the main map's
+  locator <- st_bbox(requests[[1]])
+  expect_true(all(is.finite(locator)))
+  expect_gt(locator[["ymax"]] - locator[["ymin"]], 0)
+  expect_gte(locator[["ymin"]], -85.06)
+  expect_lte(locator[["ymax"]], 85.06)
+
+  # The main map's tiles cover its whole extent, including the top-centre
+  plot_extent <- bbox_from_plot(fake_europe_map(), crs = 2154)
+  main_extent <- bbox_main_map(plot_extent, crs = 2154, verbose = 0)
+  expect_gte(st_bbox(requests[[2]])[["ymax"]], top_centre_lat(main_extent))
+})
+
 test_that("ofb_map interprets a negative locator zoom relatively to the main map zoom", {
   zooms <- list()
   local_mocked_bindings(

@@ -224,10 +224,12 @@ ofb_map <- function(
     on.exit(cowplot::set_null_device(previous_null_device), add = TRUE)
   }
 
-  plot_extent <- bbox_from_plot(main_map) |>
-    sf::st_transform(crs = metadata$crs)
+  plot_extent <- bbox_from_plot(main_map, crs = metadata$crs)
   main_extent <- bbox_main_map(plot_extent, layout = layout, crs = metadata$crs)
-  locator_extent <- bbox_locator_map(main_extent, layout = layout, crs = metadata$crs)
+  # La carte de situation est dessinée (et ses tuiles sont servies) en Web
+  # Mercator : son emprise y est calculée directement, ce qui garantit son
+  # rapport d'aspect et reste valide à l'échelle d'un continent
+  locator_extent <- bbox_locator_map(main_extent, layout = layout, crs = 3857)
 
   main_extent_crs <- sf::st_transform(main_extent, crs = metadata$crs)
   # Le zoom de la carte principale sert de référence à un zoom relatif de la
@@ -413,7 +415,7 @@ build_locator_map <- function(
     main_zoom = NULL,
     theme_map
 ) {
-  locator_extent_proj <- sf::st_transform(locator_extent, crs = 3857)
+  locator_extent_proj <- .bbox_polygon_in_crs(locator_extent, 3857)
   locator_bbox <- sf::st_bbox(locator_extent_proj)
 
   ggplot2::ggplot() |>
@@ -424,7 +426,7 @@ build_locator_map <- function(
       main_zoom = main_zoom
     ) +
     ggplot2::geom_sf(
-      data = sf::st_transform(main_extent, crs = 3857),
+      data = .bbox_polygon_in_crs(main_extent, 3857),
       fill = NA,
       color = .ofb_colors$qual[4],
       alpha = 0.35,
