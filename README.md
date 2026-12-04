@@ -4,7 +4,7 @@
 
 Ce package a été développé au sein de [Biotope](https://www.biotope.fr/) afin de pouvoir produire des cartes de façon efficace, homogène, reproductible et conforme à la charte cartographique de l'Office français de la biodiversité (OFB), le tout sans quitter l'environnement R.
 
-Documentation : <https://alliance4nature.github.io/cartofb/>
+Documentation : <https://biotope-nature.github.io/cartofb/>
 
 ## Exemple
 
@@ -59,18 +59,18 @@ cartofb::save_ofb_map(p_full, "a3-landscape-demo.png")
 
 ## Installation
 
-Installer la version de développement depuis [GitHub](https://github.com/alliance4nature/cartofb) :
+Installer la version de développement depuis [GitHub](https://github.com/biotope-nature/cartofb) :
 
 ```r
 # install.packages("pak")
-pak::pak("alliance4nature/cartofb")
+pak::pak("biotope-nature/cartofb")
 ```
 
 ou avec `{remotes}` :
 
 ```r
 # install.packages("remotes")
-remotes::install_github("alliance4nature/cartofb")
+remotes::install_github("biotope-nature/cartofb")
 ```
 
 ## Citation
